@@ -27,3 +27,12 @@
 
 # Sublime
 *.sublime*
+# ROS 2 workspace build artifacts
+ros_ws/build/
+ros_ws/install/
+ros_ws/log/
+
+# Misc
+.vscode/
+*.swp
+__pycache__/
