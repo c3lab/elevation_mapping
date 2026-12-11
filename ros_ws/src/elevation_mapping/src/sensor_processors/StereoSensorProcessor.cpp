@@ -14,6 +14,7 @@
 // STD
 #include <vector>
 
+#include "elevation_mapping/EigenUtils.hpp"
 #include "elevation_mapping/PointXYZRGBConfidenceRatio.hpp"
 
 namespace elevation_mapping {
@@ -67,18 +68,18 @@ bool StereoSensorProcessor::computeVariances(const PointCloudType::ConstPtr poin
 
   // Sensor Jacobian (J_s).
   const Eigen::RowVector3f sensorJacobian =
-      projectionVector * (rotationMapToBase_.transposed() * rotationBaseToSensor_.transposed()).toImplementation().cast<float>();
+      projectionVector * (rotationMapToBase_.transpose() * rotationBaseToSensor_.transpose()).cast<float>();
 
   // Robot rotation covariance matrix (Sigma_q).
   Eigen::Matrix3f rotationVariance = robotPoseCovariance.bottomRightCorner(3, 3).cast<float>();
 
   // Preparations for#include <pcl/common/transforms.h> robot rotation Jacobian (J_q) to minimize computation for every point in point
   // cloud.
-  const Eigen::Matrix3f C_BM_transpose = rotationMapToBase_.transposed().toImplementation().cast<float>();
+  const Eigen::Matrix3f C_BM_transpose = rotationMapToBase_.transpose().cast<float>();
   const Eigen::RowVector3f P_mul_C_BM_transpose = projectionVector * C_BM_transpose;
-  const Eigen::Matrix3f C_SB_transpose = rotationBaseToSensor_.transposed().toImplementation().cast<float>();
+  const Eigen::Matrix3f C_SB_transpose = rotationBaseToSensor_.transpose().cast<float>();
   const Eigen::Matrix3f B_r_BS_skew =
-      kindr::getSkewMatrixFromVector(Eigen::Vector3f(translationBaseToSensorInBaseFrame_.toImplementation().cast<float>()));
+      skewMatrix(Eigen::Vector3f(translationBaseToSensorInBaseFrame_.cast<float>()));
 
   for (unsigned int i = 0; i < pointCloud->size(); ++i) {
     // For every point in point cloud.
@@ -103,7 +104,7 @@ bool StereoSensorProcessor::computeVariances(const PointCloudType::ConstPtr poin
     sensorVariance.diagonal() << varianceLateral, varianceLateral, varianceNormal;
 
     // Robot rotation Jacobian (J_q).
-    const Eigen::Matrix3f C_SB_transpose_times_S_r_SP_skew = kindr::getSkewMatrixFromVector(Eigen::Vector3f(C_SB_transpose * pointVector));
+    const Eigen::Matrix3f C_SB_transpose_times_S_r_SP_skew = skewMatrix(Eigen::Vector3f(C_SB_transpose * pointVector));
     Eigen::RowVector3f rotationJacobian = P_mul_C_BM_transpose * (C_SB_transpose_times_S_r_SP_skew + B_r_BS_skew);
 
     // Measurement variance for map (error propagation law).

@@ -136,17 +136,17 @@ bool SensorProcessorBase::updateTransformations(const rclcpp::Time& timeStamp) {
                                                       rclcpp::Duration::from_seconds(1.0));  // TODO(max): Why wrong direction?
     Eigen::Quaterniond rotationQuaternion;
     tf2::fromMsg(transformGeom.transform.rotation, rotationQuaternion);
-    rotationBaseToSensor_.setMatrix(rotationQuaternion.toRotationMatrix());
+    rotationBaseToSensor_ = rotationQuaternion.toRotationMatrix();
     Eigen::Vector3d translationVector;
     tf2::fromMsg(transformGeom.transform.translation, translationVector);
-    translationBaseToSensorInBaseFrame_.toImplementation() = translationVector;
+    translationBaseToSensorInBaseFrame_ = translationVector;
   
     transformGeom = transformBuffer_->lookupTransform(generalParameters_.mapFrameId_, generalParameters_.robotBaseFrameId_,
                                                     timeStamp, rclcpp::Duration::from_seconds(1.0));  // TODO(max): Why wrong direction?
     tf2::fromMsg(transformGeom.transform.rotation, rotationQuaternion);
-    rotationMapToBase_.setMatrix(rotationQuaternion.toRotationMatrix());
+    rotationMapToBase_ = rotationQuaternion.toRotationMatrix();
     tf2::fromMsg(transformGeom.transform.translation, translationVector);
-    translationMapToBaseInMapFrame_.toImplementation() = translationVector;
+    translationMapToBaseInMapFrame_ = translationVector;
 
     if (!firstTfAvailable_) {
       firstTfAvailable_ = true;

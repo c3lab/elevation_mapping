@@ -756,16 +756,16 @@ rclcpp::Time ElevationMap::getTimeOfLastFusion() {
   return rclcpp::Time(fusedMap_.getTimestamp(), RCL_ROS_TIME);
 }
 
-const kindr::HomTransformQuatD& ElevationMap::getPose() {
+const Eigen::Isometry3d& ElevationMap::getPose() {
   return pose_;
 }
 
-bool ElevationMap::getPosition3dInRobotParentFrame(const Eigen::Array2i& index, kindr::Position3D& position) {
-  kindr::Position3D positionInGridFrame;
-  if (!rawMap_.getPosition3("elevation", index, positionInGridFrame.vector())) {
+bool ElevationMap::getPosition3dInRobotParentFrame(const Eigen::Array2i& index, Eigen::Vector3d& position) {
+  Eigen::Vector3d positionInGridFrame;
+  if (!rawMap_.getPosition3("elevation", index, positionInGridFrame)) {
     return false;
   }
-  position = pose_.transform(positionInGridFrame);
+  position = pose_ * positionInGridFrame;
   return true;
 }
 

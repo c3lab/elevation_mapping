@@ -1,0 +1,37 @@
+# Go2 with a Hesai lidar, poses from mimosa. Frames read off the robot's /tf:
+# mimosa_lidar -> mimosa_body -> mimosa_map.
+/**:
+  ros__parameters:
+    inputs: ['hesai']
+    hesai:
+      type: pointcloud
+      topic: /hesai/lidar_points
+      queue_size: 10
+      publish_on_update: true
+      sensor_processor:
+        type: laser
+        # Not from a datasheet: Robosense-32 values (config/sensor_processors/RSLidar-32.yaml).
+        min_radius: 0.001745329
+        beam_angle: 0.0014
+        beam_constant: 0.0015
+    map_frame_id: "mimosa_map"
+    robot_base_frame_id: "mimosa_body"
+    robot_pose_with_covariance_topic: "/mimosa_node/graph/odometry"  # nav_msgs/Odometry
+    track_point_frame_id: "mimosa_body"
+    track_point_x: 0.0
+    track_point_y: 0.0
+    track_point_z: 0.0
+
+    min_update_rate: 1.0
+    time_tolerance: 0.5
+    length_in_x: 10.0
+    length_in_y: 10.0
+    resolution: 0.1
+    min_variance: 0.0001
+    max_variance: 0.05
+    mahalanobis_distance_threshold: 2.5
+    multi_height_noise: 0.01
+    fused_map_publishing_rate: 5.0
+    enable_visibility_cleanup: true
+    visibility_cleanup_rate: 2.0
+    scanning_duration: 0.05

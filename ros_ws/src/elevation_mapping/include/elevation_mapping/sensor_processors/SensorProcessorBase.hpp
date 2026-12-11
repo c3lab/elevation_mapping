@@ -15,9 +15,7 @@
 
 // Eigen
 #include <Eigen/Core>
-
-// Kindr
-#include <kindr/Core>
+#include <Eigen/Geometry>
 
 // STL
 #include <memory>
@@ -148,16 +146,16 @@ class SensorProcessorBase {
   std::shared_ptr<tf2_ros::TransformListener> transformListener_;
 
   //! Rotation from Base to Sensor frame (C_SB)
-  kindr::RotationMatrixD rotationBaseToSensor_;
+  Eigen::Matrix3d rotationBaseToSensor_{Eigen::Matrix3d::Identity()};
 
   //! Translation from Base to Sensor in Base frame (B_r_BS)
-  kindr::Position3D translationBaseToSensorInBaseFrame_;
+  Eigen::Vector3d translationBaseToSensorInBaseFrame_{Eigen::Vector3d::Zero()};
 
   //! Rotation from (elevation) Map to Base frame (C_BM)
-  kindr::RotationMatrixD rotationMapToBase_;
+  Eigen::Matrix3d rotationMapToBase_{Eigen::Matrix3d::Identity()};
 
   //! Translation from Map to Base in Map frame (M_r_MB)
-  kindr::Position3D translationMapToBaseInMapFrame_;
+  Eigen::Vector3d translationMapToBaseInMapFrame_{Eigen::Vector3d::Zero()};
 
   //! Transformation from Sensor to Map frame
   Eigen::Affine3d transformationSensorToMap_;

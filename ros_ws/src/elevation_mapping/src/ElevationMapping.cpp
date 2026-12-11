@@ -20,8 +20,6 @@
 #include <boost/bind.hpp>
 #include <boost/thread/recursive_mutex.hpp>
 #include <grid_map_ros/grid_map_ros.hpp>
-#include <kindr/Core>
-#include <kindr_ros/kindr_ros.hpp>
 #include <geometry_msgs/msg/transform_stamped.h>
 #include <geometry_msgs/msg/point_stamped.h>
 #include <tf2/LinearMath/Transform.hpp>
@@ -584,8 +582,11 @@ bool ElevationMapping::updatePrediction(const rclcpp::Time& time) {
     return false;
   }
 
-  kindr::HomTransformQuatD robotPose;
-  kindr_ros::convertFromRosGeometryMsg(poseMessage->pose.pose, robotPose);
+  Eigen::Isometry3d robotPose = Eigen::Isometry3d::Identity();
+  const auto& rosPose = poseMessage->pose.pose;
+  robotPose.translation() = Eigen::Vector3d(rosPose.position.x, rosPose.position.y, rosPose.position.z);
+  robotPose.linear() =
+      Eigen::Quaterniond(rosPose.orientation.w, rosPose.orientation.x, rosPose.orientation.y, rosPose.orientation.z).normalized().toRotationMatrix();
   // Covariance is stored in row-major in ROS: http://docs.ros.org/api/geometry_msgs/html/msg/PoseWithCovariance.html
   Eigen::Matrix<double, 6, 6> robotPoseCovariance =
       Eigen::Map<const Eigen::Matrix<double, 6, 6, Eigen::RowMajor>>(poseMessage->pose.covariance.data(), 6, 6);
@@ -602,7 +603,9 @@ bool ElevationMapping::updateMapLocation() {
   geometry_msgs::msg::PointStamped trackPoint;
   trackPoint.header.frame_id = trackPointFrameId_;
   trackPoint.header.stamp = rclcpp::Time(0);
-  kindr_ros::convertToRosGeometryMsg(trackPoint_, trackPoint.point);
+  trackPoint.point.x = trackPoint_.x();
+  trackPoint.point.y = trackPoint_.y();
+  trackPoint.point.z = trackPoint_.z();
   geometry_msgs::msg::PointStamped trackPointTransformed;
 
   try {
@@ -612,9 +615,7 @@ bool ElevationMapping::updateMapLocation() {
     return false;
   }
 
-  kindr::Position3D position3d;
-  kindr_ros::convertFromRosGeometryMsg(trackPointTransformed.point, position3d);
-  grid_map::Position position = position3d.vector().head(2);
+  grid_map::Position position(trackPointTransformed.point.x, trackPointTransformed.point.y);
   map_.move(position);
   return true;
 }

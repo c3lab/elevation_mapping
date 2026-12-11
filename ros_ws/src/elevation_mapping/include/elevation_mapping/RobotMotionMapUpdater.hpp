@@ -13,9 +13,7 @@
 
 // Eigen
 #include <Eigen/Core>
-
-// Kindr
-#include <kindr/Core>
+#include <Eigen/Geometry>
 
 // ROS
 #include <rclcpp/rclcpp.hpp>
@@ -27,7 +25,7 @@ namespace elevation_mapping {
  */
 class RobotMotionMapUpdater {
  public:
-  using Pose = kindr::HomogeneousTransformationPosition3RotationQuaternionD;
+  using Pose = Eigen::Isometry3d;
   using Covariance = Eigen::Matrix<double, 3, 3>;
   using PoseCovariance = Eigen::Matrix<double, 6, 6>;
   using ReducedCovariance = Eigen::Matrix<double, 4, 4>;
@@ -86,7 +84,7 @@ class RobotMotionMapUpdater {
   rclcpp::Time previousUpdateTime_;
 
   //! Previous robot pose.
-  Pose previousRobotPose_;
+  Pose previousRobotPose_{Pose::Identity()};
 
   //! Robot pose covariance (reduced) from the previous update.
   ReducedCovariance previousReducedCovariance_;

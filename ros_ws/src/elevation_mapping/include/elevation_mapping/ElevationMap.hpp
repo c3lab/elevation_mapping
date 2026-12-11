@@ -16,7 +16,7 @@
 #include <Eigen/Geometry>
 
 // Kindr
-#include <kindr/Core>
+#include <Eigen/Geometry>
 
 // Boost
 #include <boost/thread/recursive_mutex.hpp>
@@ -170,7 +170,7 @@ class ElevationMap {
    * Get the pose of the elevation map frame w.r.t. the inertial parent frame of the robot (e.g. world, map etc.).
    * @return pose of the elevation map frame w.r.t. the parent frame of the robot.
    */
-  const kindr::HomTransformQuatD& getPose();
+  const Eigen::Isometry3d& getPose();
 
   /*!
    * Gets the position of a raw data point (x, y of cell position & height of cell value) in
@@ -179,7 +179,7 @@ class ElevationMap {
    * @param position the position of the data point in the parent frame of the robot.
    * @return true if successful, false if no valid data available.
    */
-  bool getPosition3dInRobotParentFrame(const Eigen::Array2i& index, kindr::Position3D& position);
+  bool getPosition3dInRobotParentFrame(const Eigen::Array2i& index, Eigen::Vector3d& position);
 
   /*!
    * Gets the fused data mutex.
@@ -295,7 +295,7 @@ class ElevationMap {
   bool hasUnderlyingMap_;
 
   //! Pose of the elevation map frame w.r.t. the inertial parent frame of the robot (e.g. world, map etc.).
-  kindr::HomTransformQuatD pose_;
+  Eigen::Isometry3d pose_{Eigen::Isometry3d::Identity()};
 
   //! ROS publishers. Publishing of the raw elevation map is handled by the postprocessing pool.
   rclcpp::Publisher<grid_map_msgs::msg::GridMap>::SharedPtr elevationMapFusedPublisher_;

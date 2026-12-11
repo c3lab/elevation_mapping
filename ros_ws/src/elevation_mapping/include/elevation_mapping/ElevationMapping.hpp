@@ -303,7 +303,7 @@ class ElevationMapping {
   std::shared_ptr<tf2_ros::TransformListener> transformListener_;
 
   //! Point which the elevation map follows.
-  kindr::Position3D trackPoint_;
+  Eigen::Vector3d trackPoint_{Eigen::Vector3d::Zero()};
   std::string trackPointFrameId_;
 
   //! ROS topics for subscriptions.

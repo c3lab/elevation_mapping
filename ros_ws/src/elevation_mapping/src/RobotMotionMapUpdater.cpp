@@ -7,10 +7,7 @@
  */
 #include "elevation_mapping/RobotMotionMapUpdater.hpp"
 
-// Kindr
-#include <kindr/Core>
-
-// using namespace kindr;
+#include "elevation_mapping/EigenUtils.hpp"
 
 namespace elevation_mapping {
 
@@ -57,12 +54,12 @@ bool RobotMotionMapUpdater::update(ElevationMap& map, const Pose& robotPose, con
   rotationCovariance(2, 2) = relativeCovariance(3, 3);
 
   // Map to robot pose rotation (R_B_M = R_I_B^T * R_I_M).
-  kindr::RotationMatrixPD mapToRobotRotation = kindr::RotationMatrixPD(robotPose.getRotation().inverted() * map.getPose().getRotation());
-  kindr::RotationMatrixPD mapToPreviousRobotRotationInverted =
-      kindr::RotationMatrixPD(previousRobotPose_.getRotation().inverted() * map.getPose().getRotation()).inverted();
+  const Eigen::Matrix3d mapToRobotRotation = robotPose.linear().transpose() * map.getPose().linear();
+  const Eigen::Matrix3d mapToPreviousRobotRotationInverted =
+      (previousRobotPose_.linear().transpose() * map.getPose().linear()).transpose();
 
   // Translation Jacobian (J_r) (25).
-  Eigen::Matrix3d translationJacobian = -mapToRobotRotation.matrix().transpose();
+  Eigen::Matrix3d translationJacobian = -mapToRobotRotation.transpose();
 
   // Translation variance update (for all points the same).
   Eigen::Vector3f translationVarianceUpdate =
@@ -71,25 +68,25 @@ bool RobotMotionMapUpdater::update(ElevationMap& map, const Pose& robotPose, con
   // Map-robot relative position (M_r_Bk_M, for all points the same).
   // Preparation for (25): M_r_BP = R_I_M^T (I_r_I_M - I_r_I_B) + M_r_M_P
   // R_I_M^T (I_r_I_M - I_r_I_B):
-  const kindr::Position3D positionRobotToMap =
-      map.getPose().getRotation().inverseRotate(map.getPose().getPosition() - previousRobotPose_.getPosition());
+  const Eigen::Vector3d positionRobotToMap =
+      map.getPose().linear().transpose() * (map.getPose().translation() - previousRobotPose_.translation());
 
   auto& heightLayer = map.getRawGridMap()["elevation"];
 
   // For each cell in map. // TODO(max): Change to new iterator.
   for (unsigned int i = 0; i < static_cast<unsigned int>(size(0)); ++i) {
     for (unsigned int j = 0; j < static_cast<unsigned int>(size(1)); ++j) {
-      kindr::Position3D cellPosition;  // M_r_MP
+      Eigen::Vector3d cellPosition;  // M_r_MP
 
       const auto height = heightLayer(i, j);
       if (std::isfinite(height)) {
         grid_map::Position position;
         map.getRawGridMap().getPosition({i, j}, position);
-        cellPosition = {position.x(), position.y(), height};
+        cellPosition = Eigen::Vector3d(position.x(), position.y(), height);
 
         // Rotation Jacobian J_R (25)
         const Eigen::Matrix3d rotationJacobian =
-            -kindr::getSkewMatrixFromVector((positionRobotToMap + cellPosition).vector()) * mapToPreviousRobotRotationInverted.matrix();
+            -skewMatrix<double>(positionRobotToMap + cellPosition) * mapToPreviousRobotRotationInverted;
 
         // Rotation variance update.
         const Eigen::Matrix2f rotationVarianceUpdate =
@@ -119,10 +116,11 @@ bool RobotMotionMapUpdater::update(ElevationMap& map, const Pose& robotPose, con
 bool RobotMotionMapUpdater::computeReducedCovariance(const Pose& robotPose, const PoseCovariance& robotPoseCovariance,
                                                      ReducedCovariance& reducedCovariance) {
   // Get augmented Jacobian (A.4).
-  kindr::EulerAnglesZyxPD eulerAngles(robotPose.getRotation());
-  double tanOfPitch = tan(eulerAngles.pitch());
+  const Eigen::Vector3d eulerAngles = eulerAnglesZyx(robotPose.linear());  // (yaw, pitch, roll)
+  const double yaw = eulerAngles.x();
+  double tanOfPitch = tan(eulerAngles.y());
   // (A.5)
-  Eigen::Matrix<double, 1, 3> yawJacobian(cos(eulerAngles.yaw()) * tanOfPitch, sin(eulerAngles.yaw()) * tanOfPitch, 1.0);
+  Eigen::Matrix<double, 1, 3> yawJacobian(cos(yaw) * tanOfPitch, sin(yaw) * tanOfPitch, 1.0);
   Eigen::Matrix<double, 4, 6> jacobian;
   jacobian.setZero();
   jacobian.topLeftCorner(3, 3).setIdentity();
@@ -136,28 +134,26 @@ bool RobotMotionMapUpdater::computeReducedCovariance(const Pose& robotPose, cons
 bool RobotMotionMapUpdater::computeRelativeCovariance(const Pose& robotPose, const ReducedCovariance& reducedCovariance,
                                                       ReducedCovariance& relativeCovariance) {
   // Rotation matrix of z-align frame R_I_tilde_B.
-  const kindr::RotationVectorPD rotationVector_I_B(robotPose.getRotation());
-  const kindr::RotationVectorPD rotationVector_I_tilde_B(0.0, 0.0, rotationVector_I_B.vector().z());
-  const kindr::RotationMatrixPD R_I_tilde_B(rotationVector_I_tilde_B);
+  const Eigen::Vector3d rotationVector_I_B = rotationVector(Eigen::Quaterniond(robotPose.linear()));
+  const Eigen::Matrix3d R_I_tilde_B = Eigen::AngleAxisd(rotationVector_I_B.z(), Eigen::Vector3d::UnitZ()).toRotationMatrix();
 
   // Compute translational velocity from finite differences.
-  kindr::Position3D positionInRobotFrame =
-      previousRobotPose_.getRotation().inverseRotate(robotPose.getPosition() - previousRobotPose_.getPosition());
-  kindr::Velocity3D v_Delta_t(positionInRobotFrame);  // (A.8)
+  const Eigen::Vector3d v_Delta_t =
+      previousRobotPose_.linear().transpose() * (robotPose.translation() - previousRobotPose_.translation());  // (A.8)
 
   // Jacobian F (A.8).
   Jacobian F;
   F.setIdentity();
   // TODO(max): Why does Eigen::Vector3d::UnitZ() not work?
-  F.topRightCorner(3, 1) = kindr::getSkewMatrixFromVector(Eigen::Vector3d(0.0, 0.0, 1.0)) * R_I_tilde_B.matrix() * v_Delta_t.vector();
+  F.topRightCorner(3, 1) = skewMatrix<double>(Eigen::Vector3d(0.0, 0.0, 1.0)) * R_I_tilde_B * v_Delta_t;
 
   // Jacobian inv(G) * Delta t (A.14).
   Jacobian inv_G_Delta_t;
   inv_G_Delta_t.setZero();
   inv_G_Delta_t(3, 3) = 1.0;
   Jacobian inv_G_transpose_Delta_t(inv_G_Delta_t);
-  inv_G_Delta_t.topLeftCorner(3, 3) = R_I_tilde_B.matrix().transpose();
-  inv_G_transpose_Delta_t.topLeftCorner(3, 3) = R_I_tilde_B.matrix();
+  inv_G_Delta_t.topLeftCorner(3, 3) = R_I_tilde_B.transpose();
+  inv_G_transpose_Delta_t.topLeftCorner(3, 3) = R_I_tilde_B;
 
   // Relative (reduced) robot covariance (A.13).
   relativeCovariance = inv_G_Delta_t * (reducedCovariance - F * previousReducedCovariance_ * F.transpose()) * inv_G_transpose_Delta_t;

@@ -19,8 +19,6 @@ find_package(ament_cmake REQUIRED)
 find_package(grid_map_core REQUIRED)
 find_package(grid_map_ros REQUIRED)
 find_package(grid_map_msgs REQUIRED)
-find_package(kindr REQUIRED)
-find_package(kindr_ros REQUIRED)
 find_package(message_filters REQUIRED)
 find_package(pcl_ros REQUIRED)
 find_package(rclcpp REQUIRED)
@@ -42,8 +40,6 @@ set(DEPENDENCIES
   grid_map_core
   grid_map_ros
   grid_map_msgs
-  kindr
-  kindr_ros
   message_filters
   pcl_ros
   rclcpp

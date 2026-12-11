@@ -2,7 +2,6 @@
 set -e
 
 source /opt/ros/${ROS_DISTRO}/setup.bash
-source /opt/deps_ws/install/setup.bash
 
 # The host's ros_ws is bind-mounted at /ros_ws, and build/, install/ and log/
 # are mounted over it from the host's .cache: colcon uses its default paths, the
