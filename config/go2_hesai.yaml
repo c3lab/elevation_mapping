@@ -2,7 +2,7 @@
 # mimosa_lidar -> mimosa_body -> mimosa_map.
 /**:
   ros__parameters:
-    inputs: ['hesai']
+    inputs: ['hesai', 'l1']
     hesai:
       type: pointcloud
       topic: /hesai/lidar_points
@@ -11,6 +11,20 @@
       sensor_processor:
         type: laser
         # Not from a datasheet: Robosense-32 values (config/sensor_processors/RSLidar-32.yaml).
+        min_radius: 0.001745329
+        beam_angle: 0.0014
+        beam_constant: 0.0015
+    # Go2 L1 (head lidar), republished by unitree_sensors_node: already in the body frame
+    # (frame_id mimosa_body, so no TF needed), stamped with the Orin clock, ~15 Hz.
+    # publish_on_update false: only the Hesai cloud triggers the map publication.
+    l1:
+      type: pointcloud
+      topic: /go2/base_cloud
+      queue_size: 10
+      publish_on_update: false
+      sensor_processor:
+        type: laser
+        # Not from a datasheet: same values as the Hesai above, to be tuned.
         min_radius: 0.001745329
         beam_angle: 0.0014
         beam_constant: 0.0015
