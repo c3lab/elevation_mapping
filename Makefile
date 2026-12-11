@@ -1,4 +1,7 @@
-# ROS_DISTRO, ROS_DOMAIN_ID, CONFIG_FILES and the Zenoh settings come from .env
+# ROS_DISTRO, ROS_DOMAIN_ID, CONFIG_FILES and the Zenoh settings come from .env.
+# .env is local (gitignored): it is created from .env.example the first time.
+.env:
+	cp .env.example .env
 include .env
 export
 

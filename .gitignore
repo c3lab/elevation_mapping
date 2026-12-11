@@ -27,6 +27,9 @@
 
 # Sublime
 *.sublime*
+# Local settings, created from .env.example
+.env
+
 # Workspace build/install/log, written by the container
 .cache/
 
