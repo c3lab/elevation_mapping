@@ -27,7 +27,10 @@
 
 # Sublime
 *.sublime*
-# ROS 2 workspace build artifacts
+# Workspace build/install/log, written by the container
+.cache/
+
+# Native colcon builds
 ros_ws/build/
 ros_ws/install/
 ros_ws/log/
